@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlas — Search anything</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d0f;--bg2:#141417;--bg3:#1c1c21;--bg4:#222228;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e8e8ed;--muted:#8a8a96;--accent:#20c4a8;
+  --accent-dim:rgba(32,196,168,0.12);--accent-border:rgba(32,196,168,0.3);
+  --warn:#f5a623;--radius:14px;--radius-lg:20px;--sidebar-w:240px;
+  --font-ui:"Sora",sans-serif;--font-rd:"Lora",serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-ui);background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;display:flex}
+.hidden{display:none!important}
+.muted-text{color:var(--muted)}
+
+/* Sidebar */
+.sidebar{width:var(--sidebar-w);min-height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:200;padding:0 0 16px;overflow-y:auto;scrollbar-width:none}
+.sidebar::-webkit-scrollbar{display:none}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:20px 18px 16px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.logo-icon{color:var(--accent);font-size:1.4rem;line-height:1}
+.logo-text{font-size:1.1rem;font-weight:700;letter-spacing:-0.02em}
+.logo-icon.big{font-size:2.4rem}.logo-text.big{font-size:2rem}
+.sidebar-nav{padding:4px 10px;display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:none;border:none;color:var(--muted);font-family:var(--font-ui);font-size:0.9rem;font-weight:500;cursor:pointer;text-align:left;width:100%;transition:background 0.15s,color 0.15s}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent-border)}
+.nav-icon{font-size:1.1rem}
+.sidebar-section-title{font-size:0.68rem;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);padding:16px 18px 6px}
+.mode-selector{padding:4px 10px;display:flex;flex-direction:column;gap:4px}
+.mode-btn{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:none;border:1px solid transparent;color:var(--muted);font-family:var(--font-ui);cursor:pointer;text-align:left;width:100%;transition:background 0.15s,color 0.15s,border-color 0.15s}
+.mode-btn:hover{background:var(--bg3);color:var(--text)}
+.mode-btn.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent-border)}
+.mode-btn-icon{font-size:1rem;flex-shrink:0;width:20px;text-align:center}
+.mode-btn-info{display:flex;flex-direction:column;gap:1px}
+.mode-btn-name{font-size:0.85rem;font-weight:600}
+.mode-btn-desc{font-size:0.7rem;color:var(--muted);line-height:1.3}
+.mode-btn.active .mode-btn-desc{color:rgba(32,196,168,0.7)}
+.sidebar-recents{padding:0 10px;display:flex;flex-direction:column;gap:2px;flex:1}
+.sidebar-empty{font-size:0.8rem;color:var(--muted);padding:8px 8px}
+.sidebar-recent-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:none;border:none;color:var(--muted);font-family:var(--font-ui);font-size:0.82rem;cursor:pointer;text-align:left;width:100%;transition:background 0.15s,color 0.15s;overflow:hidden}
+.sidebar-recent-item:hover{background:var(--bg3);color:var(--text)}
+.recent-icon{flex-shrink:0;font-size:0.85rem}
+.recent-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-footer{padding:16px 18px 0;border-top:1px solid var(--border);margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.sidebar-footer-item{font-size:0.75rem;color:var(--muted)}
+.sidebar-footer-item.muted{font-size:0.7rem;opacity:0.6}
+
+/* Mobile */
+.mobile-topbar{display:none;position:fixed;top:0;left:0;right:0;z-index:300;background:rgba(13,13,15,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:12px 16px;align-items:center;gap:12px}
+.hamburger{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;gap:5px;padding:4px}
+.hamburger span{display:block;width:22px;height:2px;background:var(--text);border-radius:2px}
+.sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:150;backdrop-filter:blur(2px)}
+
+/* Main */
+.main-wrap{margin-left:var(--sidebar-w);flex:1;min-height:100vh;display:flex;flex-direction:column}
+.page{flex:1;display:flex;flex-direction:column}
+.page.hidden{display:none!important}
+
+/* Home */
+.home-inner{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px 60px;gap:36px;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(32,196,168,0.06),transparent)}
+.home-hero{text-align:center}
+.logo-wrap{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px}
+.home-tagline{font-size:1.05rem;color:var(--muted)}
+.home-search-wrap{width:100%;max-width:640px;display:flex;flex-direction:column;gap:14px}
+.search-bar-wrap{display:flex;align-items:flex-end;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 14px 14px 18px;transition:border-color 0.2s,box-shadow 0.2s}
+.search-bar-wrap:focus-within{border-color:var(--accent-border);box-shadow:0 0 0 3px rgba(32,196,168,0.08)}
+.search-input{flex:1;background:none;border:none;outline:none;font-family:var(--font-ui);font-size:1rem;color:var(--text);resize:none;line-height:1.5;max-height:160px;overflow-y:auto}
+.search-input::placeholder{color:var(--muted)}
+.search-submit{flex-shrink:0;width:38px;height:38px;border-radius:10px;background:var(--accent);border:none;color:#0d0d0f;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity 0.15s,transform 0.15s}
+.search-submit:hover{opacity:0.85;transform:scale(1.04)}
+.home-examples{display:flex;flex-wrap:wrap;gap:8px}
+.example-chip{background:var(--bg3);border:1px solid var(--border);color:var(--muted);font-family:var(--font-ui);font-size:0.82rem;padding:7px 14px;border-radius:999px;cursor:pointer;transition:background 0.15s,color 0.15s,border-color 0.15s}
+.example-chip:hover{background:var(--bg4);color:var(--text);border-color:var(--border2)}
+.home-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;max-width:640px}
+.home-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px;cursor:pointer;transition:border-color 0.15s,background 0.15s;text-align:center}
+.home-card:hover{border-color:var(--border2);background:var(--bg3)}
+.home-card-icon{font-size:1.8rem;margin-bottom:8px}
+.home-card-title{font-size:0.9rem;font-weight:600;color:var(--text);margin-bottom:4px}
+.home-card-desc{font-size:0.75rem;color:var(--muted);line-height:1.4}
+
+/* Results */
+.results-topbar{position:sticky;top:0;z-index:100;background:rgba(13,13,15,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:12px 24px}
+.results-search-wrap{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px 8px 14px;max-width:700px;transition:border-color 0.2s}
+.results-search-wrap:focus-within{border-color:var(--accent-border)}
+.topbar-input{flex:1;background:none;border:none;outline:none;font-family:var(--font-ui);font-size:0.93rem;color:var(--text);resize:none;line-height:1.4;max-height:80px;overflow-y:auto}
+.topbar-input::placeholder{color:var(--muted)}
+.topbar-submit{flex-shrink:0;width:32px;height:32px;border-radius:8px;background:var(--accent);border:none;color:#0d0d0f;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity 0.15s}
+.topbar-submit:hover{opacity:0.85}
+.results-body{flex:1;padding:28px 24px 60px}
+.results-layout{max-width:1060px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:start}
+.answer-col{display:flex;flex-direction:column;gap:18px}
+.query-display{font-family:var(--font-rd);font-size:1.5rem;font-weight:600;line-height:1.3;color:var(--text)}
+.sources-strip{display:none;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.sources-strip::-webkit-scrollbar{display:none}
+.source-chip{flex-shrink:0;display:flex;align-items:center;gap:7px;background:var(--bg3);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:0.8rem;color:var(--muted);text-decoration:none;transition:color 0.15s,border-color 0.15s;white-space:nowrap}
+.source-chip:hover{color:var(--text);border-color:var(--border2)}
+.source-favicon{width:14px;height:14px;border-radius:3px;background:var(--bg2);object-fit:contain}
+.answer-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:26px 30px;min-height:120px}
+.answer-body{font-family:var(--font-rd);font-size:1rem;line-height:1.85;color:var(--text)}
+.answer-body p+p{margin-top:14px}
+.answer-body strong{font-weight:700;color:#fff}
+.answer-body em{color:#c8c8d4;font-style:italic}
+.answer-body code{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:0.88em;font-family:monospace;color:var(--accent)}
+.answer-body ul,.answer-body ol{padding-left:22px;margin:12px 0}
+.answer-body li+li{margin-top:7px}
+.answer-h2{font-family:var(--font-ui);font-size:1.05rem;font-weight:700;color:var(--text);margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.answer-h3{font-family:var(--font-ui);font-size:0.95rem;font-weight:600;color:var(--muted);margin:16px 0 6px}
+.citation{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;background:var(--accent-dim);border:1px solid var(--accent-border);border-radius:4px;font-family:var(--font-ui);font-size:0.7rem;font-weight:700;color:var(--accent);text-decoration:none;vertical-align:middle;margin:0 2px;transition:background 0.15s}
+.citation:hover{background:rgba(32,196,168,0.22)}
+.local-result{text-align:center;padding:20px 0}
+.big-answer{font-family:var(--font-rd);font-size:2.6rem;font-weight:600;color:var(--accent)}
+.sub{margin-top:8px;color:var(--muted);font-size:0.9rem}
+.answer-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.meta-pill{font-size:0.73rem;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--bg3);border:1px solid var(--border);color:var(--muted)}
+.sources-col{position:sticky;top:70px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 100px);overflow-y:auto;scrollbar-width:none}
+.sources-col::-webkit-scrollbar{display:none}
+.sources-heading{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted)}
+.sources-list{display:flex;flex-direction:column;gap:7px}
+.source-card{display:block;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;text-decoration:none;transition:border-color 0.15s,background 0.15s}
+.source-card:hover{border-color:var(--border2);background:var(--bg3)}
+.source-card-top{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.source-num{width:20px;height:20px;border-radius:5px;background:var(--accent-dim);border:1px solid var(--accent-border);font-size:0.7rem;font-weight:700;color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.source-domain{font-size:0.73rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.source-favicon-sm{width:14px;height:14px;border-radius:3px;object-fit:contain;flex-shrink:0}
+.source-title{font-size:0.84rem;font-weight:500;color:var(--text);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.source-snippet{font-size:0.75rem;color:var(--muted);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Skeleton */
+@keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
+.skel-line,.skel-block{border-radius:6px;background:linear-gradient(90deg,var(--bg3) 25%,var(--border) 50%,var(--bg3) 75%);background-size:400px 100%;animation:shimmer 1.4s infinite}
+.skel-line{height:14px;margin-bottom:12px}
+.skel-line.w95{width:95%}.skel-line.w85{width:85%}.skel-line.w80{width:80%}.skel-line.w75{width:75%}.skel-line.w70{width:70%}.skel-line.w90{width:90%}.skel-line.w60{width:60%}
+.skel-block{height:68px;border-radius:var(--radius);margin-bottom:9px}
+
+/* Weather */
+.weather-home{padding:60px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px}
+.weather-search-hero h2{font-size:1.6rem;font-weight:700;margin:12px 0 8px}
+.weather-quick-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:500px}
+.weather-loading{text-align:center;padding:60px 20px;color:var(--muted)}
+.weather-spinner{font-size:3rem;animation:spin 2s linear infinite;display:inline-block;margin-bottom:16px}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.weather-error{text-align:center;padding:40px;color:var(--warn);font-size:1rem}
+.weather-content{max-width:800px;margin:0 auto;padding:24px}
+.weather-card{border-radius:var(--radius-lg);padding:36px 32px 28px;margin-bottom:24px;text-align:center;border:1px solid var(--border)}
+.bg-sunny{background:linear-gradient(135deg,#1a1200,#2d2200)}
+.bg-partly{background:linear-gradient(135deg,#0d1a2d,#162437)}
+.bg-cloudy{background:linear-gradient(135deg,#141414,#1e1e24)}
+.bg-rainy{background:linear-gradient(135deg,#0a1520,#0d1e30)}
+.bg-snowy{background:linear-gradient(135deg,#141a24,#1a2030)}
+.bg-stormy{background:linear-gradient(135deg,#0d0d14,#121218)}
+.weather-city{font-size:1.05rem;color:var(--muted);margin-bottom:10px;font-weight:500}
+.weather-main{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:8px}
+.weather-icon-big{font-size:4.5rem;line-height:1}
+.weather-temp{font-size:5.5rem;font-weight:600;font-family:var(--font-rd);color:var(--text);line-height:1}
+.weather-desc{font-size:1.1rem;color:var(--muted);margin-bottom:24px}
+.weather-details{display:flex;justify-content:center;gap:28px;flex-wrap:wrap}
+.weather-detail-item{display:flex;flex-direction:column;align-items:center;gap:3px}
+.detail-label{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em}
+.detail-val{font-size:1rem;font-weight:700;color:var(--text)}
+.forecast-heading{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:10px}
+.forecast-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:32px}
+.forecast-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 6px;text-align:center;transition:border-color 0.15s}
+.forecast-card:hover{border-color:var(--border2)}
+.forecast-day{font-size:0.72rem;font-weight:700;color:var(--muted);margin-bottom:7px}
+.forecast-icon{font-size:1.5rem;margin-bottom:5px}
+.forecast-desc{font-size:0.65rem;color:var(--muted);margin-bottom:7px;line-height:1.3}
+.forecast-temps{display:flex;justify-content:center;align-items:center;gap:4px;font-size:0.82rem;font-weight:600;margin-bottom:4px}
+.temp-high{color:var(--text)}.temp-sep{color:var(--muted);font-weight:300}.temp-low{color:var(--muted)}
+.forecast-precip{font-size:0.65rem;color:#5ba3d9;margin-top:3px}
+.forecast-wind{font-size:0.65rem;color:var(--muted);margin-top:2px}
+.forecast-sun{font-size:0.62rem;color:var(--muted);margin-top:2px}
+
+/* Translate */
+.translate-wrap{max-width:860px;margin:0 auto;padding:28px 24px 60px;display:flex;flex-direction:column;gap:20px}
+.translate-header{text-align:center}
+.translate-header h2{font-size:1.5rem;font-weight:700;margin:10px 0 6px}
+.translate-lang-bar{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px}
+.lang-select{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-family:var(--font-ui);font-size:0.88rem;cursor:pointer;outline:none;transition:border-color 0.15s}
+.lang-select:focus{border-color:var(--accent-border)}
+.lang-select option{background:var(--bg3)}
+.swap-btn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--muted);font-size:1rem;cursor:pointer;transition:background 0.15s,color 0.15s;flex-shrink:0}
+.swap-btn:hover{background:var(--bg4);color:var(--text)}
+.translate-panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.translate-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;display:flex;flex-direction:column}
+.translate-panel-label{font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);padding:12px 16px 0}
+.translate-textarea{flex:1;background:none;border:none;outline:none;font-family:var(--font-ui);font-size:0.95rem;color:var(--text);resize:none;padding:12px 16px;min-height:180px;line-height:1.6}
+.translate-textarea::placeholder{color:var(--muted)}
+.translate-output{flex:1;padding:12px 16px;min-height:180px;font-family:var(--font-ui);font-size:0.95rem;line-height:1.6;color:var(--text)}
+.translate-panel-footer{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-top:1px solid var(--border)}
+.char-count{font-size:0.72rem;color:var(--muted)}
+.translate-clear,.copy-btn{background:none;border:none;font-family:var(--font-ui);font-size:0.75rem;color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:6px;transition:background 0.15s,color 0.15s}
+.translate-clear:hover,.copy-btn:hover{background:var(--bg3);color:var(--text)}
+.translate-btn{background:var(--accent);border:none;border-radius:var(--radius);padding:13px 28px;color:#0d0d0f;font-family:var(--font-ui);font-size:0.95rem;font-weight:600;cursor:pointer;width:100%;transition:opacity 0.15s}
+.translate-btn:hover{opacity:0.88}
+.translate-btn:disabled{opacity:0.5;cursor:not-allowed}
+.translate-quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* Responsive */
+@media(max-width:1000px){.results-layout{grid-template-columns:1fr}.sources-col{display:none}.sources-strip{display:flex}}
+@media(max-width:768px){.sidebar{transform:translateX(-100%);transition:transform 0.25s ease}.sidebar.open{transform:translateX(0)}.mobile-topbar{display:flex}.main-wrap{margin-left:0;padding-top:52px}.home-cards{grid-template-columns:1fr 1fr}.forecast-grid{grid-template-columns:repeat(4,1fr)}.weather-temp{font-size:4rem}.weather-icon-big{font-size:3.5rem}}
+@media(max-width:640px){.translate-panels{grid-template-columns:1fr}.translate-lang-bar{flex-wrap:wrap}}
+@media(max-width:480px){.results-body{padding:16px 14px 48px}.query-display{font-size:1.2rem}.answer-wrap{padding:18px 16px}.home-cards{grid-template-columns:1fr}.forecast-grid{grid-template-columns:repeat(3,1fr)}.weather-details{gap:16px}}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><span class="logo-icon">◎</span><span class="logo-text">Atlas</span></div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" id="navSearch" onclick="navigateTo('search')"><span class="nav-icon">🔍</span><span>Search</span></button>
+    <button class="nav-item" id="navWeather" onclick="navigateTo('weather')"><span class="nav-icon">🌤️</span><span>Weather</span></button>
+    <button class="nav-item" id="navTranslate" onclick="navigateTo('translate')"><span class="nav-icon">🌐</span><span>Translate</span></button>
+  </nav>
+  <div class="sidebar-section-title">AI Mode</div>
+  <div class="mode-selector">
+    <button class="mode-btn" id="modefast" onclick="setMode('fast')"><span class="mode-btn-icon">⚡</span><div class="mode-btn-info"><span class="mode-btn-name">Fast</span><span class="mode-btn-desc">Quick 2-4 sentence answers</span></div></button>
+    <button class="mode-btn active" id="modenormal" onclick="setMode('normal')"><span class="mode-btn-icon">●</span><div class="mode-btn-info"><span class="mode-btn-name">Normal</span><span class="mode-btn-desc">Balanced detail with sources</span></div></button>
+    <button class="mode-btn" id="modethinking" onclick="setMode('thinking')"><span class="mode-btn-icon">🧠</span><div class="mode-btn-info"><span class="mode-btn-name">Thinking</span><span class="mode-btn-desc">Deep expert analysis</span></div></button>
+  </div>
+  <div class="sidebar-section-title">Recent</div>
+  <div class="sidebar-recents" id="sidebarRecents"><p class="sidebar-empty">No recent searches yet.</p></div>
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-item">◎ Atlas v3.0</div>
+    <div class="sidebar-footer-item muted">Groq · Llama 3.3 · Open-Meteo</div>
+  </div>
+</aside>
+
+<div class="mobile-topbar"><button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button><span class="logo-icon" style="color:var(--accent)">◎</span><span class="logo-text">Atlas</span></div>
+<div class="sidebar-overlay hidden" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<div class="main-wrap">
+
+  <!-- HOME -->
+  <div class="page active" id="pageHome">
+    <div class="home-inner">
+      <div class="home-hero">
+        <div class="logo-wrap"><span class="logo-icon big">◎</span><span class="logo-text big">Atlas</span></div>
+        <p class="home-tagline">Ask anything. Get real answers.</p>
+      </div>
+      <div class="home-search-wrap">
+        <div class="search-bar-wrap">
+          <textarea id="homeQuery" class="search-input" placeholder="What do you want to know?" rows="1" autofocus></textarea>
+          <button class="search-submit" onclick="submitQuery(homeQuery.value)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+        </div>
+        <div class="home-examples" id="homeExamples"></div>
+      </div>
+      <div class="home-cards">
+        <div class="home-card" onclick="navigateTo('weather')"><div class="home-card-icon">🌤️</div><div class="home-card-title">Weather</div><div class="home-card-desc">Current weather & 7-day forecast</div></div>
+        <div class="home-card" onclick="navigateTo('translate')"><div class="home-card-icon">🌐</div><div class="home-card-title">Translate</div><div class="home-card-desc">Translate into 30+ languages</div></div>
+        <div class="home-card" onclick="homeQuery.value='25% of 840';submitQuery('25% of 840')"><div class="home-card-icon">🧮</div><div class="home-card-title">Calculator</div><div class="home-card-desc">Math & unit conversions</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="page hidden" id="pageResults">
+    <div class="results-topbar">
+      <div class="results-search-wrap">
+        <textarea id="topQuery" class="topbar-input" placeholder="Ask a follow-up..." rows="1"></textarea>
+        <button class="topbar-submit" onclick="submitQuery(topQuery.value)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      </div>
+    </div>
+    <div class="results-body">
+      <div class="results-layout">
+        <div class="answer-col">
+          <div class="query-display" id="queryDisplay"></div>
+          <div class="sources-strip" id="sourcesStrip"></div>
+          <div class="answer-wrap">
+            <div id="answerSkeleton"><div class="skel-line w80"></div><div class="skel-line w95"></div><div class="skel-line w70"></div><div class="skel-line w90"></div><div class="skel-line w60"></div><div class="skel-line w85"></div><div class="skel-line w75"></div></div>
+            <div class="answer-body hidden" id="answerBody"></div>
+          </div>
+          <div class="answer-meta hidden" id="answerMeta"><span class="meta-pill" id="metaMode"></span><span class="meta-pill" id="metaConf"></span></div>
+        </div>
+        <aside class="sources-col"><p class="sources-heading">Sources</p><div class="sources-list" id="sourcesList"></div></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEATHER -->
+  <div class="page hidden" id="pageWeather">
+    <div class="results-topbar">
+      <div class="results-search-wrap">
+        <textarea id="topWeatherQuery" class="topbar-input" placeholder="Search a city or country..." rows="1"></textarea>
+        <button class="topbar-submit" onclick="submitWeather(topWeatherQuery.value)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      </div>
+    </div>
+    <div class="results-body">
+      <div class="weather-home" id="weatherHome">
+        <div class="weather-search-hero"><div style="font-size:3rem">🌍</div><h2>Weather anywhere</h2><p class="muted-text">Current conditions and 7-day forecast for any city</p></div>
+        <div class="weather-quick-btns">
+          <button class="example-chip" onclick="submitWeather('Mumbai')">🇮🇳 Mumbai</button>
+          <button class="example-chip" onclick="submitWeather('Delhi')">🇮🇳 Delhi</button>
+          <button class="example-chip" onclick="submitWeather('New York')">🇺🇸 New York</button>
+          <button class="example-chip" onclick="submitWeather('London')">🇬🇧 London</button>
+          <button class="example-chip" onclick="submitWeather('Tokyo')">🇯🇵 Tokyo</button>
+          <button class="example-chip" onclick="submitWeather('Sydney')">🇦🇺 Sydney</button>
+          <button class="example-chip" onclick="submitWeather('Paris')">🇫🇷 Paris</button>
+          <button class="example-chip" onclick="submitWeather('Dubai')">🇦🇪 Dubai</button>
+        </div>
+      </div>
+      <div class="weather-content hidden" id="weatherContent"></div>
+    </div>
+  </div>
+
+  <!-- TRANSLATE -->
+  <div class="page hidden" id="pageTranslate">
+    <div class="results-body">
+      <div class="translate-wrap">
+        <div class="translate-header"><span style="font-size:1.6rem">🌐</span><h2>Translate</h2><p class="muted-text">Translate text into 30+ languages instantly</p></div>
+        <div class="translate-lang-bar">
+          <select id="sourceLang" class="lang-select"><option value="auto">Auto Detect</option><option value="en">English</option><option value="hi">Hindi</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese</option><option value="ar">Arabic</option><option value="bn">Bengali</option><option value="tr">Turkish</option><option value="nl">Dutch</option><option value="pl">Polish</option><option value="sv">Swedish</option><option value="uk">Ukrainian</option><option value="id">Indonesian</option><option value="vi">Vietnamese</option><option value="th">Thai</option><option value="el">Greek</option><option value="cs">Czech</option><option value="ro">Romanian</option><option value="ta">Tamil</option><option value="te">Telugu</option></select>
+          <button class="swap-btn" onclick="swapLangs()">⇄</button>
+          <select id="targetLang" class="lang-select"><option value="hi">Hindi</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese</option><option value="ar">Arabic</option><option value="bn">Bengali</option><option value="tr">Turkish</option><option value="nl">Dutch</option><option value="pl">Polish</option><option value="sv">Swedish</option><option value="uk">Ukrainian</option><option value="id">Indonesian</option><option value="vi">Vietnamese</option><option value="th">Thai</option><option value="el">Greek</option><option value="cs">Czech</option><option value="ro">Romanian</option><option value="ta">Tamil</option><option value="te">Telugu</option></select>
+        </div>
+        <div class="translate-panels">
+          <div class="translate-panel">
+            <div class="translate-panel-label">Source text</div>
+            <textarea id="translateInput" class="translate-textarea" placeholder="Type or paste text to translate..."></textarea>
+            <div class="translate-panel-footer"><span class="char-count" id="charCount">0 / 2000</span><button class="translate-clear" onclick="clearTranslate()">✕ Clear</button></div>
+          </div>
+          <div class="translate-panel">
+            <div class="translate-panel-label">Translation</div>
+            <div class="translate-output" id="translateOutput"><span class="muted-text">Translation will appear here...</span></div>
+            <div class="translate-panel-footer"><span></span><button class="copy-btn" id="copyBtn" onclick="copyTranslation()">📋 Copy</button></div>
+          </div>
+        </div>
+        <button class="translate-btn" id="translateBtn" onclick="doTranslate()"><span id="translateBtnText">🌐 Translate</span></button>
+        <div class="translate-quick">
+          <span class="muted-text" style="font-size:0.8rem">Quick:</span>
+          <button class="example-chip" onclick="quickTranslate('Hello, how are you?')">Hello, how are you?</button>
+          <button class="example-chip" onclick="quickTranslate('Thank you very much')">Thank you very much</button>
+          <button class="example-chip" onclick="quickTranslate('Where is the nearest hospital?')">Where is the nearest hospital?</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+// ⚠️  REPLACE THIS WITH YOUR GROQ API KEY
+// Get a free key at https://console.groq.com — no credit card needed
+// ⚠️  Make your GitHub repo PRIVATE so others can't steal this key
+// ════════════════════════════════════════════════════════════════════
+const GROQ_API_KEY = "PASTE_YOUR_GROQ_KEY_HERE";
+// ════════════════════════════════════════════════════════════════════
+
+const GROQ_URL   = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODEL = "llama-3.3-70b-versatile";
+
+const EXAMPLES = [
+  "What is the most valuable company in the world?",
+  "How does the James Webb Space Telescope work?",
+  "Best programming languages to learn in 2025",
+  "Why is the sky blue?",
+  "Explain quantum computing simply",
+  "What is the difference between AI and machine learning?",
+];
+
+const MODES = {
+  fast:{tokens:600,temp:0.2,label:"⚡ Fast",prompt:`You are Atlas in Fast mode. Give a SHORT direct answer in 2-4 sentences max. Just the key facts. Cite sources as [1],[2] etc.`},
+  normal:{tokens:1800,temp:0.4,label:"● Normal",prompt:`You are Atlas, an intelligent search engine. Answer clearly using web search results.\n- Start with a 1-2 sentence direct answer\n- Use ## headings for sections\n- Use **bold** for key terms and numbers\n- Cite sources inline as [1],[2],[3]\n- End with ## Key Takeaways (3-5 bullets)\n- Aim for 300-500 words. No preamble.`},
+  thinking:{tokens:3000,temp:0.5,label:"🧠 Thinking",prompt:`You are Atlas in deep Thinking mode. Give a thorough expert-level answer.\n- Direct answer first\n- ## headings and ### subheadings\n- **Bold** key terms, *italic* for nuance\n- Real-world examples and comparisons\n- Cite sources as [1],[2],[3] throughout\n- ## Analysis section with deeper insight\n- ## Key Takeaways section\n- ## Further Reading pointing to key sources\n- Aim for 600-900 words.`},
+};
+
+const WEATHER_CODES={0:["Clear Sky","☀️"],1:["Mainly Clear","🌤️"],2:["Partly Cloudy","⛅"],3:["Overcast","☁️"],45:["Foggy","🌫️"],48:["Icy Fog","🌫️"],51:["Light Drizzle","🌦️"],53:["Drizzle","🌦️"],55:["Heavy Drizzle","🌦️"],61:["Light Rain","🌧️"],63:["Rain","🌧️"],65:["Heavy Rain","🌧️"],71:["Light Snow","❄️"],73:["Snow","❄️"],75:["Heavy Snow","❄️"],80:["Light Showers","🌦️"],81:["Showers","🌧️"],82:["Heavy Showers","🌧️"],95:["Thunderstorm","⛈️"],96:["Thunderstorm w/ Hail","⛈️"],99:["Heavy Thunderstorm","⛈️"]};
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+let currentMode="normal";
+let recentSearches=[];
+try{recentSearches=JSON.parse(localStorage.getItem("atlas_recents")||"[]");}catch(e){}
+
+// Restore mode
+try{const m=localStorage.getItem("atlas_mode");if(m&&MODES[m])setMode(m);}catch(e){}
+
+// Boot
+renderExamples();
+renderRecents();
+[homeQuery,topQuery,topWeatherQuery,translateInput].forEach(el=>{
+  if(!el)return;
+  el.addEventListener("input",()=>{el.style.height="auto";el.style.height=el.scrollHeight+"px";});
+});
+homeQuery.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submitQuery(homeQuery.value);}});
+topQuery.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submitQuery(topQuery.value);}});
+topWeatherQuery.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submitWeather(topWeatherQuery.value);}});
+translateInput.addEventListener("input",()=>{const l=translateInput.value.length;charCount.textContent=`${l} / 2000`;if(l>2000)translateInput.value=translateInput.value.slice(0,2000);});
+
+// ── Modes ──────────────────────────────────────────────────────────────────
+function setMode(mode){
+  currentMode=mode;
+  ["fast","normal","thinking"].forEach(m=>document.getElementById("mode"+m)?.classList.toggle("active",m===mode));
+  try{localStorage.setItem("atlas_mode",mode);}catch(e){}
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function navigateTo(page){
+  const mapped=page==="search"?"home":page;
+  ["home","results","weather","translate"].forEach(p=>{
+    const el=document.getElementById("page"+p[0].toUpperCase()+p.slice(1));
+    if(el){el.classList.toggle("hidden",p!==mapped);el.classList.toggle("active",p===mapped);}
+  });
+  document.getElementById("navSearch")?.classList.toggle("active",mapped==="home"||mapped==="results");
+  document.getElementById("navWeather")?.classList.toggle("active",mapped==="weather");
+  document.getElementById("navTranslate")?.classList.toggle("active",mapped==="translate");
+  if(mapped==="home"){
+    weatherContent.classList.add("hidden");
+    weatherHome.classList.remove("hidden");
+    homeQuery.value="";
+    setTimeout(()=>homeQuery.focus(),50);
+  }
+  closeSidebar();
+}
+function toggleSidebar(){sidebar.classList.toggle("open");sidebarOverlay.classList.toggle("hidden");}
+function closeSidebar(){sidebar.classList.remove("open");sidebarOverlay.classList.add("hidden");}
+
+// ── Search ─────────────────────────────────────────────────────────────────
+async function submitQuery(raw){
+  const query=raw.trim();if(!query)return;
+  addRecent(query,"search");
+  navigateTo("results");
+  queryDisplay.textContent=query;
+  topQuery.value="";
+  setLoading();window.scrollTo(0,0);
+  try{
+    // Wikipedia (CORS safe with origin=*)
+    let sources=[];
+    try{
+      const wSR=await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=3`);
+      const wSD=await wSR.json();
+      for(const h of (wSD?.query?.search||[]).slice(0,3)){
+        try{
+          const sr=await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(h.title)}`);
+          const s=await sr.json();
+          if(s.extract) sources.push({title:s.title,snippet:s.extract.slice(0,500),url:s.content_urls?.desktop?.page||"",source:"Wikipedia"});
+        }catch(e){}
+      }
+    }catch(e){}
+
+    // DuckDuckGo Instant (CORS safe)
+    try{
+      const dR=await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1&no_redirect=1`);
+      const dD=await dR.json();
+      if(dD.AbstractText) sources.unshift({title:dD.Heading||query,snippet:dD.AbstractText,url:dD.AbstractURL||"",source:"DuckDuckGo"});
+      for(const t of (dD.RelatedTopics||[]).slice(0,4)){
+        if(t.Text&&t.FirstURL) sources.push({title:t.Text.slice(0,80),snippet:t.Text,url:t.FirstURL,source:"DuckDuckGo"});
+      }
+    }catch(e){}
+
+    // Deduplicate
+    const seen=new Set();
+    sources=sources.filter(s=>{if(!s.url||seen.has(s.url))return false;seen.add(s.url);return true;}).slice(0,8);
+
+    // Local math solver
+    const local=tryLocal(query);
+    if(local){renderAnswer(local);return;}
+
+    // Build context for Groq
+    const context=sources.length?`Web search results for: "${query}"\n\n`+sources.map((s,i)=>`[${i+1}] ${s.title}\nURL: ${s.url}\n${s.snippet.slice(0,400)}`).join("\n\n"):"";
+
+    const cfg=MODES[currentMode];
+    const resp=await fetch(GROQ_URL,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":`Bearer ${GROQ_API_KEY}`},
+      body:JSON.stringify({model:GROQ_MODEL,max_tokens:cfg.tokens,temperature:cfg.temp,
+        messages:[{role:"system",content:cfg.prompt},{role:"user",content:context?`${context}\n\nUser question: ${query}`:query}]})
+    });
+    if(!resp.ok){const e=await resp.json().catch(()=>({}));throw new Error(e.error?.message||`Groq error ${resp.status}`);}
+    const data=await resp.json();
+    const answer=data.choices?.[0]?.message?.content||"No answer returned.";
+    renderAnswer({answer,sources,mode:cfg.label+(sources.length?` · ${sources.length} sources`:""),confidence_label:"AI + Web"});
+  }catch(err){renderError(err.message);}
+}
+
+// ── Local math ─────────────────────────────────────────────────────────────
+function tryLocal(query){
+  const q=query.toLowerCase().trim().replace(/\?$/,"");
+  let expr=q;
+  [["plus","+"],["minus","-"],["times","*"],["multiplied by","*"],["divided by","/"],["what is",""],["calculate",""],["solve",""]].forEach(([w,o])=>expr=expr.replaceAll(w,o));
+  expr=expr.replace(/\s/g,"");
+  if(/^[0-9+\-*/().^%]+$/.test(expr)&&/[0-9]/.test(expr)){
+    try{const r=eval(expr.replace(/\^/g,"**"));if(typeof r==="number"&&isFinite(r)&&Math.abs(r)<1e15) return{answer:`${query} = **${+r.toPrecision(10)}**`,sources:[],mode:"🧮 Math solver",confidence_label:"Exact"};}catch(e){}
+  }
+  const pct=q.match(/(\d+(?:\.\d+)?)\s*%\s+of\s+(\d+(?:\.\d+)?)/);
+  if(pct) return{answer:`${pct[1]}% of ${pct[2]} = **${+(+pct[1]/100*+pct[2]).toPrecision(10)}**`,sources:[],mode:"🧮 Math solver",confidence_label:"Exact"};
+  return null;
+}
+
+// ── Weather ────────────────────────────────────────────────────────────────
+async function submitWeather(raw){
+  const city=raw.trim();if(!city)return;
+  addRecent(city,"weather");
+  navigateTo("weather");
+  topWeatherQuery.value="";
+  weatherHome.classList.add("hidden");
+  weatherContent.classList.remove("hidden");
+  weatherContent.innerHTML=`<div class="weather-loading"><div class="weather-spinner">🌍</div><p>Fetching weather for <strong>${escHtml(city)}</strong>...</p></div>`;
+  window.scrollTo(0,0);
+  try{
+    const gR=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+    const gD=await gR.json();
+    const loc=gD.results?.[0];if(!loc)throw new Error(`Location not found: ${city}`);
+    const display=`${loc.name}${loc.admin1?", "+loc.admin1:""}${loc.country?", "+loc.country:""}`;
+    const wR=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&timezone=auto&forecast_days=7&current=temperature_2m,apparent_temperature,weathercode,windspeed_10m,relativehumidity_2m,precipitation,uv_index,visibility&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,sunrise,sunset`);
+    const w=await wR.json();
+    const cur=w.current||{},daily=w.daily||{};
+    const [desc,icon]=WEATHER_CODES[cur.weathercode]||["Unknown","🌡️"];
+    const forecast=(daily.time||[]).slice(0,7).map((ds,i)=>{
+      const d=new Date(ds+"T12:00:00");
+      const [fd,fi]=WEATHER_CODES[(daily.weathercode||[])[i]]||["Unknown","🌡️"];
+      return{day:DAYS[d.getDay()],icon:fi,desc:fd,
+        high:Math.round((daily.temperature_2m_max||[])[i]??0),
+        low:Math.round((daily.temperature_2m_min||[])[i]??0),
+        precip:Math.round(((daily.precipitation_sum||[])[i]||0)*10)/10,
+        wind:Math.round((daily.windspeed_10m_max||[])[i]??0),
+        sunrise:((daily.sunrise||[])[i]||"").split("T")[1]||"",
+        sunset:((daily.sunset||[])[i]||"").split("T")[1]||""};
+    });
+    renderWeather({city:display,temp:Math.round(cur.temperature_2m||0),feels_like:Math.round(cur.apparent_temperature||0),desc,icon,humidity:cur.relativehumidity_2m||"--",wind:Math.round(cur.windspeed_10m||0),precip:Math.round((cur.precipitation||0)*10)/10,uv:cur.uv_index||"--",visibility:Math.round((cur.visibility||0)/100)/10,unit:"°C",forecast});
+  }catch(err){weatherContent.innerHTML=`<div class="weather-error">⚠ ${escHtml(err.message)}</div>`;}
+}
+
+function renderWeather(d){
+  const bg=d.icon==="☀️"?"bg-sunny":["🌤️","⛅"].includes(d.icon)?"bg-partly":["☁️","🌫️"].includes(d.icon)?"bg-cloudy":["🌧️","🌦️"].includes(d.icon)?"bg-rainy":d.icon==="❄️"?"bg-snowy":d.icon==="⛈️"?"bg-stormy":"bg-partly";
+  weatherContent.innerHTML=`
+    <div class="weather-card ${bg}">
+      <div class="weather-city">${escHtml(d.city)}</div>
+      <div class="weather-main"><span class="weather-icon-big">${d.icon}</span><span class="weather-temp">${d.temp}${d.unit}</span></div>
+      <div class="weather-desc">${escHtml(d.desc)}</div>
+      <div class="weather-details">
+        <div class="weather-detail-item"><span class="detail-label">Feels like</span><span class="detail-val">${d.feels_like}°</span></div>
+        <div class="weather-detail-item"><span class="detail-label">Humidity</span><span class="detail-val">${d.humidity}%</span></div>
+        <div class="weather-detail-item"><span class="detail-label">Wind</span><span class="detail-val">${d.wind} km/h</span></div>
+        <div class="weather-detail-item"><span class="detail-label">UV Index</span><span class="detail-val">${d.uv}</span></div>
+        <div class="weather-detail-item"><span class="detail-label">Visibility</span><span class="detail-val">${d.visibility} km</span></div>
+        <div class="weather-detail-item"><span class="detail-label">Rain</span><span class="detail-val">${d.precip} mm</span></div>
+      </div>
+    </div>
+    <div class="forecast-heading">7-Day Forecast</div>
+    <div class="forecast-grid">${d.forecast.map((f,i)=>`<div class="forecast-card"><div class="forecast-day">${i===0?"Today":escHtml(f.day)}</div><div class="forecast-icon">${f.icon}</div><div class="forecast-desc">${escHtml(f.desc)}</div><div class="forecast-temps"><span class="temp-high">${f.high}°</span><span class="temp-sep">/</span><span class="temp-low">${f.low}°</span></div>${f.precip>0?`<div class="forecast-precip">💧 ${f.precip}mm</div>`:""}<div class="forecast-wind">💨 ${f.wind} km/h</div>${f.sunrise?`<div class="forecast-sun">🌅 ${f.sunrise}</div>`:""}</div>`).join("")}</div>`;
+}
+
+// ── Translate ──────────────────────────────────────────────────────────────
+async function doTranslate(){
+  const text=translateInput.value.trim();if(!text)return;
+  const src=sourceLang.value,tgt=targetLang.value;
+  addRecent(text.slice(0,40)+(text.length>40?"…":""),"translate");
+  translateOutput.innerHTML=`<span style="color:var(--muted);font-style:italic">Translating...</span>`;
+  translateBtnText.textContent="⏳ Translating...";
+  translateBtn.disabled=true;
+  try{
+    const pair=src==="auto"?`en|${tgt}`:`${src}|${tgt}`;
+    const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}`);
+    const d=await r.json();
+    const result=d?.responseData?.translatedText;
+    if(!result||result===text) throw new Error("Could not translate. Try different text or language.");
+    translateOutput.innerHTML=`<span style="color:var(--text)">${escHtml(result)}</span>`;
+  }catch(err){
+    translateOutput.innerHTML=`<span style="color:var(--warn)">⚠ ${escHtml(err.message)}</span>`;
+  }finally{
+    translateBtnText.textContent="🌐 Translate";
+    translateBtn.disabled=false;
+  }
+}
+function quickTranslate(text){navigateTo("translate");translateInput.value=text;charCount.textContent=`${text.length} / 2000`;doTranslate();}
+function clearTranslate(){translateInput.value="";translateOutput.innerHTML=`<span class="muted-text">Translation will appear here...</span>`;charCount.textContent="0 / 2000";}
+function swapLangs(){const sv=sourceLang.value==="auto"?"en":sourceLang.value,tv=targetLang.value;sourceLang.value=tv;targetLang.value=sv;}
+function copyTranslation(){const t=translateOutput.innerText;if(!t||t==="Translation will appear here...")return;navigator.clipboard.writeText(t).then(()=>{copyBtn.textContent="✅ Copied!";setTimeout(()=>copyBtn.textContent="📋 Copy",2000);});}
+
+// ── Loading & Render ───────────────────────────────────────────────────────
+function setLoading(){
+  answerSkeleton.classList.remove("hidden");
+  answerBody.classList.add("hidden");answerBody.innerHTML="";
+  answerMeta.classList.add("hidden");
+  sourcesList.innerHTML=`<div>${"<div class='skel-block'></div>".repeat(4)}</div>`;
+  sourcesStrip.innerHTML="";
+}
+
+function renderAnswer(data){
+  const sources=data.sources||[];
+  if(sources.length){
+    sourcesList.innerHTML=sources.map((s,i)=>`<a class="source-card" href="${escHtml(s.url||"#")}" target="_blank" rel="noopener"><div class="source-card-top"><span class="source-num">${i+1}</span><img class="source-favicon-sm" src="https://www.google.com/s2/favicons?domain=${escHtml(getDomain(s.url))}&sz=32" alt="" onerror="this.style.display='none'"><span class="source-domain">${escHtml(getDomain(s.url))}</span></div><div class="source-title">${escHtml(s.title||"Source")}</div>${s.snippet?`<div class="source-snippet">${escHtml(s.snippet.slice(0,100))}…</div>`:""}</a>`).join("");
+    sourcesStrip.innerHTML=sources.map((s,i)=>`<a class="source-chip" href="${escHtml(s.url||"#")}" target="_blank" rel="noopener"><img class="source-favicon" src="https://www.google.com/s2/favicons?domain=${escHtml(getDomain(s.url))}&sz=32" alt="" onerror="this.style.display='none'">${escHtml(getDomain(s.url)||`Source ${i+1}`)}</a>`).join("");
+  }else{
+    sourcesList.innerHTML=`<p class="muted-text" style="font-size:0.82rem">No sources.</p>`;
+  }
+  answerSkeleton.classList.add("hidden");
+  answerBody.innerHTML=buildHtml(data.answer||"No answer.",sources);
+  answerBody.classList.remove("hidden");
+  metaMode.textContent=data.mode||"";metaConf.textContent=data.confidence_label||"";
+  answerMeta.classList.remove("hidden");
+}
+
+function renderError(msg){
+  answerSkeleton.classList.add("hidden");
+  answerBody.innerHTML=`<p style="color:var(--warn)">⚠ ${escHtml(msg)}</p><p style="margin-top:10px;color:var(--muted);font-size:0.9rem">Check that your Groq API key is correct in the HTML file.</p>`;
+  answerBody.classList.remove("hidden");
+  sourcesList.innerHTML="";
+}
+
+function buildHtml(text,sources){
+  if(!sources.length&&text.includes("**")){const m=text.match(/\*\*(.+?)\*\*/);return `<div class="local-result"><div class="big-answer">${escHtml(m?m[1]:text)}</div><div class="sub">${escHtml(text.replace(/\*\*.*?\*\*/,"").replace(/=/g,"").trim())}</div></div>`;}
+  return text.split(/\n{2,}/).map(b=>b.trim()).filter(Boolean).map(block=>{
+    const lines=block.split("\n").map(l=>l.trim()).filter(Boolean);
+    if(lines.length===1&&lines[0].startsWith("## ")) return `<h2 class="answer-h2">${fmt(lines[0].slice(3),sources)}</h2>`;
+    if(lines.length===1&&lines[0].startsWith("### ")) return `<h3 class="answer-h3">${fmt(lines[0].slice(4),sources)}</h3>`;
+    if(lines.every(l=>/^[-*•]\s/.test(l))) return `<ul>${lines.map(l=>`<li>${fmt(l.replace(/^[-*•]\s+/,""),sources)}</li>`).join("")}</ul>`;
+    if(lines.every(l=>/^\d+\.\s/.test(l))) return `<ol>${lines.map(l=>`<li>${fmt(l.replace(/^\d+\.\s+/,""),sources)}</li>`).join("")}</ol>`;
+    return `<p>${lines.map(l=>l.startsWith("## ")?`<strong>${fmt(l.slice(3),sources)}</strong>`:l.startsWith("### ")?`<em>${fmt(l.slice(4),sources)}</em>`:fmt(l,sources)).join("<br>")}</p>`;
+  }).join("\n");
+}
+function fmt(t,sources){
+  t=t.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+  t=t.replace(/\*(.+?)\*/g,"<em>$1</em>");
+  t=t.replace(/`(.+?)`/g,"<code>$1</code>");
+  t=t.replace(/\[(\d+)\]/g,(_,n)=>{const s=sources[parseInt(n)-1];return `<a class="citation" href="${s?escHtml(s.url||"#"):"#"}" target="_blank" rel="noopener">${n}</a>`;});
+  return t;
+}
+
+// ── Examples & Recents ─────────────────────────────────────────────────────
+function renderExamples(){EXAMPLES.forEach(ex=>{const b=document.createElement("button");b.className="example-chip";b.textContent=ex;b.onclick=()=>{homeQuery.value=ex;submitQuery(ex);};homeExamples.appendChild(b);});}
+function addRecent(query,type){recentSearches=recentSearches.filter(r=>r.query!==query);recentSearches.unshift({query,type});if(recentSearches.length>12)recentSearches.pop();try{localStorage.setItem("atlas_recents",JSON.stringify(recentSearches));}catch(e){}renderRecents();}
+function renderRecents(){
+  const icons={search:"🔍",weather:"🌤️",translate:"🌐"};
+  sidebarRecents.innerHTML=recentSearches.length
+    ?recentSearches.map(r=>`<button class="sidebar-recent-item" onclick="${r.type==="weather"?"submitWeather":r.type==="translate"?"quickTranslate":"submitQuery"}(${JSON.stringify(r.query)})"><span class="recent-icon">${icons[r.type]||"🔍"}</span><span class="recent-label">${escHtml(r.query)}</span></button>`).join("")
+    :`<p class="sidebar-empty">No recent searches yet.</p>`;
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function getDomain(url){if(!url)return"";try{return new URL(url).hostname.replace("www.","");}catch{return url;}}
+function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+</script>
+</body>
+</html>
